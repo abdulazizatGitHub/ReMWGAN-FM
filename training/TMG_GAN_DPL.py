@@ -165,8 +165,6 @@ class ReMWGANFM:
             torch.save(generator.state_dict(), save_dir / f"generator_{i}.pth")
         print(f"\nModels saved to {save_dir}")
 
-    # Backward-compatible alias for the custom ReMWGAN-FM implementation.
-    MYMETHOD = ReMWGANFM
 
     def divideSamples(self, dataset: datasets.TrDataset) -> None:
         for sample, label in dataset:
@@ -208,3 +206,6 @@ class ReMWGANFM:
                 plot_class_tsne(real, gen, i, epoch, img_dir)
             for i in self.generators:
                 i.train() 
+
+# Backward-compatible alias for the custom ReMWGAN-FM implementation.
+MYMETHOD = ReMWGANFM

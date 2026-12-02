@@ -21,7 +21,7 @@ class OriginalTMGGAN:
         self.cd = models.CDModel(datasets.feature_num, datasets.label_num).to(config.device)
 
         self.samples = dict()
-        self.tracker = TrainingTracker()
+        self.tracker = TrainingTracker("TMG_GAN_baseline_Training")
 
     def fit(self, dataset):
 
@@ -199,13 +199,17 @@ class OriginalTMGGAN:
             
             # Log and track metrics
             if batch_count > 0:
+                # TrainingTracker expects (epoch, d_loss, g_loss, c_loss_real, c_loss_fake).
+                # The baseline has a single classification loss (on real data).
                 self.tracker.log_epoch(
-                    epoch=e+1,
-                    d_loss=epoch_d_loss/batch_count,
-                    g_loss=epoch_g_loss/batch_count,
-                    c_loss=epoch_c_loss/batch_count,
-                    inter_cos=inter_cosine,
-                    intra_cos=intra_cosine
+                    e + 1,
+                    epoch_d_loss / batch_count,
+                    epoch_g_loss / batch_count,
+                    epoch_c_loss / batch_count,
+                    0.0,
+                )
+                self.tracker.logger.info(
+                    f"Epoch {e + 1}: inter_cos={inter_cosine:.4f}, intra_cos={intra_cosine:.4f}"
                 )
             
             if e + 1 in [500, 1000, 1500, 2000]:
@@ -218,10 +222,10 @@ class OriginalTMGGAN:
             i.eval()
         
         # Plot metrics at the end
-        self.tracker.plot_metrics(config.path_config.original_gan_out)
+        self.tracker.plot_metrics(config.path_config.tmg_baseline_out)
 
         # --- Save trained models ---
-        save_dir = config.path_config.data / "trained_models"
+        save_dir = config.path_config.tmg_baseline_out / "trained_models"
         save_dir.mkdir(parents=True, exist_ok=True)
 
         # Save CD model
@@ -233,8 +237,6 @@ class OriginalTMGGAN:
 
         print(f"\nModels saved to {save_dir}")
 
-    # Backward-compatible alias for the original baseline implementation.
-    TMGGAN = OriginalTMGGAN
 
     def divideSamples(self, dataset: datasets.TrDataset) -> None:
         for sample, label in dataset:
@@ -284,9 +286,13 @@ class OriginalTMGGAN:
                 real_samples.append(real)
                 generated_samples.append(gen)
             plot_gan_output_grid(
-                real_samples, generated_samples, [np.empty((0, real_samples[0].shape[1])) for _ in range(datasets.label_num)], epoch,
-                config.path_config.original_gan_out, n_classes=datasets.label_num, n_points=100
+                real_samples, generated_samples, epoch,
+                config.path_config.tmg_baseline_out, n_classes=datasets.label_num, n_points=100
             )
             
             for i in self.generators:
                 i.train()
+
+
+# Backward-compatible alias for the original baseline implementation.
+TMGGAN = OriginalTMGGAN

@@ -233,8 +233,6 @@ class OriginalTMGGAN:
 
         print(f"\nModels saved to {save_dir}")
 
-    # Backward-compatible alias for the original baseline implementation.
-    TMGGAN = OriginalTMGGAN
 
     def divideSamples(self, dataset: datasets.TrDataset) -> None:
         for sample, label in dataset:
@@ -290,3 +288,7 @@ class OriginalTMGGAN:
             
             for i in self.generators:
                 i.train()
+
+
+# Backward-compatible alias for the original baseline implementation.
+TMGGAN = OriginalTMGGAN

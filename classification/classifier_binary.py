@@ -9,12 +9,16 @@ import pickle
 from sklearn.metrics import (classification_report, roc_auc_score, f1_score, recall_score, accuracy_score,
                              confusion_matrix, precision_score, roc_curve, auc)
 import os
+import sys
+import csv
 
 # Check if GPU is available
 print(tf.config.list_physical_devices('GPU'))
 
 # Load data
-with open('dpl_data.pkl', 'rb') as f:
+# Usage: python classification/<script>.py [balanced.pkl] [output_dir]
+data_path = sys.argv[1] if len(sys.argv) > 1 else 'dpl_data.pkl'
+with open(data_path, 'rb') as f:
     tr_samples, tr_labels, te_samples, te_labels = pickle.load(f)
 
 # Print the data shape to ensure it meets expectations
@@ -59,7 +63,7 @@ x_test = te_samples
 n_hidden_1 = 256
 training_epochs = 50
 batch_size = 64
-output_dir = os.path.join('./classification/ReMWGAN_FM_results/', 'binary_class')
+output_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join('./classification/ReMWGAN_FM_results/', 'binary_class')
 os.makedirs(output_dir, exist_ok=True)
 
 # Function to create and train the model
@@ -150,7 +154,7 @@ def train_and_evaluate(seed):
 
     # Save results to text file
     result_txt = os.path.join(output_dir, f'results_{seed}.txt')
-    with open(result_txt, 'a') as f:
+    with open(result_txt, 'w') as f:
         f.write(f"Seed: {seed}\n")
         f.write(
             f"Accuracy: {acc:.4f}, F1: {f1:.4f}, Recall: {recall:.4f}, Precision: {precision:.4f}, AUC: {auc_score:.4f}\n")
@@ -238,3 +242,10 @@ plt.grid(True)
 os.makedirs(os.path.join(output_dir, 'precision_plots'), exist_ok=True)
 plt.savefig(os.path.join(output_dir, 'precision_plots', 'precision_per_seed.png'))
 plt.close() 
+
+# --- Per-seed summary table (for mean +- std reporting) ---
+with open(os.path.join(output_dir, 'summary_per_seed.csv'), 'w', newline='') as f:
+    w = csv.DictWriter(f, fieldnames=list(results[0].keys()))
+    w.writeheader()
+    w.writerows(results)
+print(f"Saved per-seed summary to {os.path.join(output_dir, 'summary_per_seed.csv')}")
